@@ -9501,7 +9501,7 @@ window.openActorDetail = function(uid){
 })();
 
 // Handle deep link ?post=id — ouvre directement la publication partagée dans
-// le fil communautaire (au lieu de rester sur la page d'accueil). Sans ce
+// la communauté (au lieu de rester sur la page d'accueil). Sans ce
 // bloc, un lien partagé via sharePost() (gsc-community.js) ne fait qu'ouvrir
 // l'app à sa racine : ?post= n'était jamais lu. Même schéma que ?actor= ci-dessus.
 (function handlePostDeepLink(){
@@ -9520,7 +9520,7 @@ window.openActorDetail = function(uid){
 // via POST — voir manifest.json > share_target + sw.js > handleShareTarget).
 // Quand quelqu'un partage un lien/texte/image depuis une autre app
 // (Facebook, WhatsApp…) vers GSC via le sélecteur de partage Android,
-// l'app doit s'ouvrir directement sur le composeur du fil communautaire,
+// l'app doit s'ouvrir directement sur le composeur de la communauté,
 // pré-rempli avec le contenu partagé. Même schéma que ?actor= et ?post=
 // ci-dessus. Le cas GET (title/text/url) est géré ici directement ; le cas
 // POST (images) passe par sw.js qui stocke tout dans un Cache API partagé
@@ -10134,7 +10134,7 @@ document.addEventListener('DOMContentLoaded', function(){
 
   /* Route un lien de notification vers l'endroit exact qu'il désigne.
      Formats gérés :
-       - 'fil:postId'            → ouvre le fil communautaire sur ce post
+       - 'fil:postId'            → ouvre la communauté sur ce post
        - 'fil:postId:commentId'  → idem + scrolle/surligne le commentaire précis
        - 'index.html#vue' / '#vue' / 'vue' → navigation générique (comportement existant) */
   function handleNotifLink(link){

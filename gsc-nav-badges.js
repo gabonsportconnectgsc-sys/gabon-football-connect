@@ -160,7 +160,7 @@
     setSideMenuBadge('side-menu-profil',     countForZone('profil'));
     setSideMenuBadge('side-menu-admin',      countForZone('admin'));
 
-    /* 5. Tab "💬 Fil communautaire" dans la vue Actu */
+    /* 5. Tab "💬 Communauté" dans la vue Actu */
     setBadgeOnTabBtn('gsc-tab-community', countForZone('actualites'), 'light');
   }
 
@@ -249,7 +249,7 @@
       logo.addEventListener('click', () => markZoneRead('all'));
     }
 
-    /* Tab "Fil communautaire" → marque zone actualites */
+    /* Tab "Communauté" → marque zone actualites */
     const tabComm = document.getElementById('gsc-tab-community');
     if (tabComm && !tabComm._gscBadgeBound) {
       tabComm._gscBadgeBound = true;

@@ -1,11 +1,11 @@
 /* ═══════════════════════════════════════════════════════════════════════════
-   GSC-COMMUNITY.JS — Fil communautaire Gabon Football Connect
+   GSC-COMMUNITY.JS — Communauté Gabon Football Connect
    Publications · réactions · commentaires · partage · signalement · blocage
    ─────────────────────────────────────────────────────────────────────────
    Intégration : ajouter dans index.html, après gsc-notifications.js :
      <script src="gsc-community.js"></script>
    Aucune autre modification HTML requise — le module s'auto-injecte dans
-   la vue #view-actualites (onglet "💬 Fil communautaire").
+   la vue #view-actualites (onglet "💬 Communauté").
    Collections Firestore utilisées : communityPosts, communityPosts/{id}/comments,
    signalements, blocages.
    ═══════════════════════════════════════════════════════════════════════════ */
@@ -134,7 +134,7 @@
 
   /* ── Ouvrir le profil d'un membre (nom ou avatar cliqué) ──
      window.allActors peut ne pas encore être chargé (ou pas rafraîchi) au moment
-     où le fil communautaire s'affiche : on ne se fie donc pas qu'au cache local.
+     où la communauté s'affiche : on ne se fie donc pas qu'au cache local.
      Si l'acteur n'y est pas, on va le chercher directement dans Firestore avant
      de renoncer. */
   async function openMemberProfile(uid) {
@@ -444,7 +444,7 @@
     tabsWrap.id = 'gsc-feed-tabs';
     tabsWrap.innerHTML = `
       <div style="display:flex;gap:8px;padding:12px 14px;justify-content:center;align-items:center;flex-wrap:nowrap;">
-        <button class="news-filter-btn active" id="gsc-tab-community" type="button" style="flex:1;max-width:200px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;">💬 Fil communautaire</button>
+        <button class="news-filter-btn active" id="gsc-tab-community" type="button" style="flex:1;max-width:200px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;position:relative;">💬 Communauté</button>
         <button class="news-filter-btn" id="gsc-tab-actu" type="button" style="flex:1;max-width:200px;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">📰 Actualités officielles</button>
       </div>`;
 
@@ -462,7 +462,7 @@
       <div id="gsc-composer-zone"></div>
       <div id="gsc-feed-list"></div>`;
 
-    /* Fil communautaire affiché par défaut — Actualités officielles masquées au départ */
+    /* Communauté affiché par défaut — Actualités officielles masquées au départ */
     actuWrap.style.display = 'none';
 
     view.appendChild(tabsWrap);
@@ -505,7 +505,7 @@
 
     mountReportModal();
 
-    /* Le fil communautaire étant affiché par défaut, on s'abonne immédiatement */
+    /* La communauté étant affiché par défaut, on s'abonne immédiatement */
     ensureSubscribed();
   }
 
@@ -540,7 +540,7 @@
     if (!isLogged()) {
       zone.innerHTML = `
         <div class="gsc-cta-login">
-          🔒 Connectez-vous pour publier, réagir et commenter sur le fil communautaire.<br>
+          🔒 Connectez-vous pour publier, réagir et commenter dans la communauté.<br>
           <button type="button" id="gsc-cta-login-btn">Se connecter</button>
         </div>`;
       zone.querySelector('#gsc-cta-login-btn').addEventListener('click', () => {
@@ -887,7 +887,7 @@
         type: 'system',
         recipientId: postRecipient,
         personal: false,
-        title: (authorName(profile) || 'Un membre') + ' a publié dans le fil communautaire',
+        title: (authorName(profile) || 'Un membre') + ' a publié dans la communauté',
         body: (cat ? '[' + cat + '] ' : '') + text.slice(0, 100),
         link: newPostId ? ('fil:' + newPostId) : null
       });
@@ -998,7 +998,7 @@
     if (_currentRoleCat !== 'all') visible = visible.filter(p => p.targetRole === _currentRoleCat);
 
     if (!ready()) {
-      list.innerHTML = `<div class="gsc-empty"><div class="e-icon">📡</div>Fil communautaire indisponible hors connexion.</div>`;
+      list.innerHTML = `<div class="gsc-empty"><div class="e-icon">📡</div>Communauté indisponible hors connexion.</div>`;
       return;
     }
     if (!visible.length) {
@@ -1463,7 +1463,7 @@
   }
 
   /* ═══ NAVIGATION DEPUIS UNE NOTIFICATION (clic push/cloche) ═══
-     Ouvre le fil communautaire, retire les filtres actifs pour être sûr que le
+     Ouvre la communauté, retire les filtres actifs pour être sûr que le
      post ciblé soit visible, ouvre ses commentaires si besoin, puis scrolle et
      surligne brièvement l'élément exact (post ou commentaire). Appelé par
      index.html via GSCCommunity.openPost(postId, commentId) quand un lien de
