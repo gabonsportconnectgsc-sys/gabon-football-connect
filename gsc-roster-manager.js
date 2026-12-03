@@ -101,12 +101,12 @@
       var q = pm[j.id] || {};
       return { id: j.id, num: j.num || '', prenom: j.prenom || '', nom: q.nom || '',
         poste: j.poste || '', statut: j.statut || 'Actif', annee: q.anneeNaissance || '',
-        consent: !!q.consentementParental, contact: q.contact || '', licence: q.licence || '',
+        consent: !!q.consentementParental, contact: q.contact || '', licence: q.licence || '', photo: q.photo || j.photo || '', bio: q.bio || j.bio || '', palmares: q.palmares || j.palmares || '', matchs: stv(q, j, 'matchs'), buts: stv(q, j, 'buts'), passes: stv(q, j, 'passes'), jaunes: stv(q, j, 'jaunes'), rouges: stv(q, j, 'rouges'),
         gscId: j.gscId || '', gscUid: j.gscUid || '' };
     });
     S.staff = ((p && p.staff) || []).map(function (s) {
       var q = sm[s.id] || {};
-      return { id: s.id, prenom: s.prenom || '', nom: s.nom || '', role: s.role || '', contact: q.contact || '',
+      return { id: s.id, prenom: s.prenom || '', nom: s.nom || '', role: s.role || '', contact: q.contact || '', photo: s.photo || '', bio: s.bio || '', palmares: s.palmares || '',
         gscId: s.gscId || '', gscUid: s.gscUid || '' };
     });
   }
@@ -125,6 +125,69 @@
   function sel(t, i, k, list, v) {
     return '<select data-t="' + t + '" data-i="' + i + '" data-k="' + k +
       '" style="width:100%;padding:6px;margin:2px 0">' + opts(list, v) + '</select>';
+  }
+
+  
+  function stv(q, j, k) { var s = q.stats || j.stats || {}; return s[k] == null ? '' : s[k]; }
+  function toNum(v) { return (v === '' || v == null || isNaN(Number(v))) ? null : Number(v); }
+  function statsOf(j) { return { matchs: toNum(j.matchs), buts: toNum(j.buts), passes: toNum(j.passes), jaunes: toNum(j.jaunes), rouges: toNum(j.rouges) }; }
+  function ta(t, i, k, v, ph) {
+    return '<textarea data-t="' + t + '" data-i="' + i + '" data-k="' + k + '" rows="2" placeholder="' + esc(ph) +
+      '" style="width:100%;padding:6px;margin:2px 0;box-sizing:border-box">' + esc(v) + '</textarea>';
+  }
+  function photoBlock(t, i, x) {
+    var th = x.photo
+      ? '<img src="' + esc(x.photo) + '" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0">'
+      : '<div style="width:56px;height:56px;border-radius:50%;background:#8882;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">' +
+        esc(((x.prenom || '?').charAt(0) || '?').toUpperCase()) + '</div>';
+    return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0">' + th +
+      '<div style="flex:1;min-width:0"><input type="file" accept="image/*" data-t="' + t + '" data-i="' + i +
+      '" data-k="photoFile" style="width:100%;font-size:12px">' +
+      (x.photo ? '<button type="button" data-a="delph" data-t="' + t + '" data-i="' + i + '">Retirer la photo</button>' : '') +
+      '</div></div>';
+  }
+  function ficheJ(i, j, mineur) {
+    var L = { matchs: 'Matchs', buts: 'Buts', passes: 'Passes', jaunes: 'Cartons J.', rouges: 'Cartons R.' };
+    var h = ta('j', i, 'bio', j.bio, 'Biographie') + ta('j', i, 'palmares', j.palmares, 'Palmarès') +
+      '<div style="display:flex;gap:4px">' +
+      Object.keys(L).map(function (k) {
+        return '<div style="flex:1;min-width:0"><span style="font-size:10px">' + L[k] + '</span>' + inp('j', i, k, j[k], '0', 'number') + '</div>';
+      }).join('') + '</div>';
+    if (mineur && !j.consent) h += '<div style="font-size:11px;color:#b45309">Mineur : photo et fiche non publiques sans autorisation parentale.</div>';
+    return h;
+  }
+  function ficheS(i, s) { return ta('s', i, 'bio', s.bio, 'Biographie') + ta('s', i, 'palmares', s.palmares, 'Palmarès'); }
+  async function resizeImg(file, max) {
+    try {
+      var url = URL.createObjectURL(file);
+      var img = await new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = url; });
+      var r = Math.min(1, max / Math.max(img.width, img.height));
+      var c = document.createElement('canvas');
+      c.width = Math.round(img.width * r); c.height = Math.round(img.height * r);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height);
+      URL.revokeObjectURL(url);
+      var blob = await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.82); });
+      return blob || file;
+    } catch (e) { return file; }
+  }
+  async function uploadPhoto(t, i, file) {
+    if (!S) return;
+    var item = (t === 'j' ? S.joueurs : S.staff)[i];
+    if (!item) return;
+    if (!/^image\//.test(file.type)) return msg('Choisis une image.');
+    if (file.size > 12 * 1024 * 1024) return msg('Photo trop lourde (max 12 Mo).');
+    msg('Envoi de la photo…', true);
+    try {
+      var blob = await resizeImg(file, 600);
+      var fd = new FormData();
+      fd.append('file', blob, 'photo.jpg');
+      fd.append('upload_preset', 'gfc_uploads');
+      var res = await fetch('https://api.cloudinary.com/v1_1/djvzc3vqp/image/upload', { method: 'POST', body: fd });
+      var d = await res.json();
+      if (!res.ok || !d.secure_url) throw new Error((d.error && d.error.message) || 'Échec de l’envoi');
+      if (!S) return;
+      item.photo = d.secure_url; render(); msg('Photo ajoutée. Pense à enregistrer.', true);
+    } catch (e) { msg('Photo : ' + (e && e.message || e)); }
   }
 
   function render() {
@@ -149,7 +212,7 @@
         inp('j', i, 'nom', j.nom, 'Nom') + sel('j', i, 'poste', [''].concat(postes), j.poste) +
         sel('j', i, 'statut', STATUTS, j.statut) + lienField('j', i, j) +
         inp('j', i, 'annee', j.annee, 'Année de naissance (privé)', 'number') +
-        inp('j', i, 'contact', j.contact, 'Contact (privé)') + inp('j', i, 'licence', j.licence, 'N° licence (privé)');
+        inp('j', i, 'contact', j.contact, 'Contact (privé)') + inp('j', i, 'licence', j.licence, 'N° licence (privé)') + photoBlock('j', i, j) + ficheJ(i, j, mineur);
       if (mineur) h += '<label style="font-size:12px"><input type="checkbox" data-t="j" data-i="' + i +
         '" data-k="consent"' + (j.consent ? ' checked' : '') + '> Autorisation parentale enregistrée (mineur)</label><br>';
       h += '<button data-a="delj" data-i="' + i + '">Retirer</button></div>';
@@ -161,7 +224,7 @@
         inp('s', i, 'prenom', s.prenom, 'Prénom') + inp('s', i, 'nom', s.nom, 'Nom') +
         sel('s', i, 'role', [''].concat(roles), s.role) + lienField('s', i, s) +
         inp('s', i, 'contact', s.contact, 'Contact (privé)') +
-        '<button data-a="dels" data-i="' + i + '">Retirer</button></div>';
+        photoBlock('s', i, s) + ficheS(i, s) + '<button data-a="dels" data-i="' + i + '">Retirer</button></div>';
     });
     h += '<button data-a="adds">+ Staff</button><p id="gsc-ro-msg" style="min-height:20px"></p>' +
       '<button data-a="save">Enregistrer (brouillon)</button> ' +
@@ -206,15 +269,16 @@
       var aff = mineur ? (nm ? nm.charAt(0).toUpperCase() + '.' : '') : nm;
       return { id: j.id, num: String(j.num || ''), prenom: j.prenom.trim(), nomAffiche: aff, poste: j.poste, statut: j.statut,
         gscId: (j.gscId || '').trim().toUpperCase(), gscUid: j.gscUid || '', lienAutorise: !mineur || !!j.consent,
-        anneeNaissance: mineur ? null : (j.annee ? Number(j.annee) : null) };
+        anneeNaissance: mineur ? null : (j.annee ? Number(j.annee) : null),
+        detailAutorise: !mineur || !!j.consent, photo: (!mineur || j.consent) ? (j.photo || '') : '', bio: (!mineur || j.consent) ? (j.bio || '').trim() : '', palmares: (!mineur || j.consent) ? (j.palmares || '').trim() : '', stats: (!mineur || j.consent) ? statsOf(j) : null };
     });
     var privJ = S.joueurs.map(function (j) {
       return { id: j.id, nom: j.nom.trim(), prenom: j.prenom.trim(), anneeNaissance: j.annee ? Number(j.annee) : null,
-        contact: j.contact, licence: j.licence, consentementParental: !!j.consent };
+        contact: j.contact, licence: j.licence, consentementParental: !!j.consent, photo: j.photo || '', bio: (j.bio || '').trim(), palmares: (j.palmares || '').trim(), stats: statsOf(j) };
     });
     var pubS = S.staff.map(function (s) {
       return { id: s.id, prenom: s.prenom.trim(), nom: s.nom.trim(), role: s.role,
-        gscId: (s.gscId || '').trim().toUpperCase(), gscUid: s.gscUid || '', lienAutorise: true };
+        gscId: (s.gscId || '').trim().toUpperCase(), gscUid: s.gscUid || '', lienAutorise: true, photo: s.photo || '', bio: (s.bio || '').trim(), palmares: (s.palmares || '').trim() };
     });
     var privS = S.staff.map(function (s) { return { id: s.id, contact: s.contact }; });
     var validation = submit ? 'pending' : 'draft';
@@ -245,6 +309,7 @@
   function onInput(ev) {
     var el = ev.target, k = el.dataset.k, t = el.dataset.t;
     if (!k) return;
+    if (el.type === 'file') { if (ev.type === 'change' && el.files && el.files[0]) uploadPhoto(t, Number(el.dataset.i), el.files[0]); return; }
     var val = el.type === 'checkbox' ? el.checked : el.value;
     if (t === 'j' || t === 's') {
       var item = (t === 'j' ? S.joueurs : S.staff)[Number(el.dataset.i)];
@@ -267,6 +332,7 @@
     var a = ev.target.dataset && ev.target.dataset.a, i = Number(ev.target.dataset.i);
     if (!a) return;
     if (a === 'close') return close();
+    if (a === 'delph') { var it = (ev.target.dataset.t === 'j' ? S.joueurs : S.staff)[i]; if (it) it.photo = ''; }
     if (a === 'addj') S.joueurs.push({ id: newId(), num: '', prenom: '', nom: '', poste: '', statut: 'Actif', annee: '', consent: false, contact: '', licence: '', gscId: '', gscUid: '' });
     if (a === 'adds') S.staff.push({ id: newId(), prenom: '', nom: '', role: '', contact: '', gscId: '', gscUid: '' });
     if (a === 'delj') S.joueurs.splice(i, 1);

@@ -10,6 +10,7 @@
   'use strict';
   var S = null;
   var actorCache = {};
+  var rowCache = {};
 
   function esc(s) {
     return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) {
@@ -72,7 +73,8 @@
     var linked = !!(x.gscUid && x.lienAutorise && (kind === 's' || x.anneeNaissance));
     var age = (kind === 'j' && x.anneeNaissance) ? (new Date().getFullYear() - Number(x.anneeNaissance)) + ' ans' : '';
     var a = linked ? actorCache[x.gscUid] : null;
-    var ph = linked ? photoOf(a) : '';
+    var ph = (x.photo && x.detailAutorise !== false) ? safeUrl(x.photo) : (linked ? photoOf(a) : '');
+    rowCache[x.id] = { x: x, kind: kind };
     var name = kind === 'j'
       ? [x.prenom, x.nomAffiche].filter(Boolean).join(' ')
       : [x.prenom, x.nom].filter(Boolean).join(' ');
@@ -90,10 +92,10 @@
     h += '<div style="flex:1;min-width:0">';
     if (kind === 'j' && x.num) h += '<span style="font-weight:700;margin-right:6px">N°' + esc(x.num) + '</span>';
     if (linked) {
-      h += '<a href="#" data-a="fiche" data-u="' + esc(x.gscUid) + '" style="font-weight:600;color:#009E60;text-decoration:none">' +
+      h += '<a href="#" data-a="det" data-id="' + esc(x.id) + '" style="font-weight:600;color:#009E60;text-decoration:none">' +
         esc(name) + '</a>';
     } else {
-      h += '<span style="font-weight:600">' + esc(name) + '</span>';
+      h += (kind === 'j' && x.detailAutorise === false) ? '<span style="font-weight:600">' + esc(name) + '</span>' : '<a href="#" data-a="det" data-id="' + esc(x.id) + '" style="font-weight:600;color:inherit;text-decoration:none">' + esc(name) + '</a>';
     }
     if (sub) h += '<div style="font-size:12px;opacity:.75">' + esc(sub) + '</div>';
     h += '</div>';
@@ -160,12 +162,58 @@
     document.body.appendChild(z);
   }
 
+  function showDetail(id) {
+    var e = rowCache[id];
+    if (!e) return;
+    var x = e.x, kind = e.kind;
+    var linked = !!(x.gscUid && x.lienAutorise && (kind === 's' || x.anneeNaissance));
+    var ph = x.photo ? safeUrl(x.photo) : (linked ? photoOf(actorCache[x.gscUid]) : '');
+    var name = kind === 'j' ? [x.prenom, x.nomAffiche].filter(Boolean).join(' ') : [x.prenom, x.nom].filter(Boolean).join(' ');
+    var sub = kind === 'j'
+      ? [x.num ? 'N°' + x.num : '', x.poste, x.statut && x.statut !== 'Actif' ? x.statut : ''].filter(Boolean).join(' · ')
+      : (x.role || '');
+    var h = '<div style="text-align:center">' +
+      (ph ? '<img src="' + esc(ph) + '" alt="" style="width:120px;height:120px;border-radius:50%;object-fit:cover">'
+          : '<div style="width:120px;height:120px;border-radius:50%;background:#8882;margin:0 auto;display:flex;align-items:center;justify-content:center;font-size:44px;font-weight:700">' + esc((name || '?').charAt(0).toUpperCase()) + '</div>') +
+      '<h3 style="margin:10px 0 2px">' + esc(name) + '</h3>' +
+      (sub ? '<div style="font-size:13px;opacity:.75">' + esc(sub) + '</div>' : '') + '</div>';
+    var st = x.stats;
+    if (kind === 'j' && st) {
+      var L = [['matchs', 'Matchs'], ['buts', 'Buts'], ['passes', 'Passes'], ['jaunes', 'Cartons J.'], ['rouges', 'Cartons R.']];
+      h += '<div style="display:flex;gap:6px;margin:14px 0;text-align:center">' + L.map(function (p) {
+        return '<div style="flex:1;background:#8881;border-radius:10px;padding:8px 2px"><div style="font-size:18px;font-weight:700">' +
+          (st[p[0]] == null ? '—' : esc(st[p[0]])) + '</div><div style="font-size:10px;opacity:.7">' + p[1] + '</div></div>';
+      }).join('') + '</div>';
+    }
+    if (x.bio) h += '<h4 style="margin:12px 0 4px">Biographie</h4><div style="white-space:pre-wrap;font-size:14px">' + esc(x.bio) + '</div>';
+    if (x.palmares) h += '<h4 style="margin:12px 0 4px">Palmarès</h4><div style="white-space:pre-wrap;font-size:14px">' + esc(x.palmares) + '</div>';
+    if (linked) h += '<button type="button" data-p="' + esc(x.gscUid) + '" style="width:100%;margin-top:14px;padding:10px;border-radius:10px;border:1px solid #009E60;background:#009E60;color:#fff;font-weight:700">Voir le profil complet</button>';
+    h += '<button type="button" data-x="1" style="width:100%;margin-top:8px;padding:10px;border-radius:10px;border:1px solid #8886;background:transparent;color:inherit;font-weight:600">Fermer</button>';
+    var z = document.createElement('div');
+    z.style.cssText = 'position:fixed;inset:0;background:#000b;z-index:100002;display:flex;align-items:center;justify-content:center;padding:12px;box-sizing:border-box';
+    z.innerHTML = '<div style="background:#fff;color:#111;border-radius:14px;max-width:420px;width:100%;max-height:90%;overflow:auto;padding:16px;box-sizing:border-box">' + h + '</div>';
+    z.addEventListener('click', function (ev) {
+      var p = ev.target.closest ? ev.target.closest('[data-p]') : null;
+      if (p) {
+        var uid = p.dataset.p;
+        z.remove();
+        if (S) close();
+        if (typeof window.showView === 'function') window.showView('annuaire');
+        setTimeout(function () { if (typeof window.openActorDetail === 'function') window.openActorDetail(uid); }, 250);
+        return;
+      }
+      if (ev.target === z || (ev.target.closest && ev.target.closest('[data-x]'))) z.remove();
+    });
+    document.body.appendChild(z);
+  }
+
   function onClick(ev) {
     var el = ev.target.closest ? ev.target.closest('[data-a]') : ev.target;
     var a = el && el.dataset && el.dataset.a;
     if (!a) return;
     if (a === 'close') return close();
     if (a === 'cat') { S.cat = el.dataset.c; return render(); }
+    if (a === 'det') { ev.preventDefault(); return showDetail(el.dataset.id); }
     if (a === 'photo') { ev.preventDefault(); return zoomPhoto(el.src, el.dataset.n); }
     if (a === 'fiche') {
       ev.preventDefault();
@@ -407,6 +455,7 @@
         L.cat = (L.cat === el.dataset.c) ? null : el.dataset.c;
         await warm(); draw(); return;
       }
+      if (el.dataset.a === 'det') { ev.preventDefault(); showDetail(el.dataset.id); return; }
       if (el.dataset.a === 'photo') { ev.preventDefault(); zoomPhoto(el.src, el.dataset.n); return; }
       if (el.dataset.a === 'fiche') {
         ev.preventDefault();
