@@ -111,7 +111,7 @@
           </select></div>
         <div class="form-group"><label>Type de structure</label>
           <select id="sf-type">
-            ${types.map(t => `<option value="${esc(t)}" ${t === s.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}
+            ${(types.includes('Fédération') ? types : types.concat(['Fédération'])).map(t => `<option value="${esc(t)}" ${t === s.type ? 'selected' : ''}>${esc(t)}</option>`).join('')}
           </select></div>
       </div>
       <div class="form-group"><label>Ville</label>
@@ -365,7 +365,7 @@
       nom: u.nomOrganisation || '',
       sigle: u.sigle || '',
       slogan: u.slogan || '',
-      type: '',
+      type: (u.role === 'federation') ? 'Fédération' : '',
       discipline: u.sport || u.discipline || '',
       ville: u.ville || 'Libreville',
       lat: (u.geoloc && u.geoloc.lat != null) ? u.geoloc.lat : null,
