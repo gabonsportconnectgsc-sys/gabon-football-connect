@@ -135,11 +135,26 @@
     return '<textarea data-t="' + t + '" data-i="' + i + '" data-k="' + k + '" rows="2" placeholder="' + esc(ph) +
       '" style="width:100%;padding:6px;margin:2px 0;box-sizing:border-box">' + esc(v) + '</textarea>';
   }
+  function gscAv(t, x) {
+    var r = String((x && x.role) || '').toLowerCase();
+    var c = t === 'j' ? 'j'
+      : /pr[ée]sident|directeur|direction|dirigeant|secr[ée]taire|tr[ée]sorier|manager|d[ée]l[ée]gu/.test(r) ? 'd'
+      : /entra[iî]neur|coach|adjoint|pr[ée]parateur|kin[ée]|m[ée]decin|soigneur|analyste|intendant|technique|gardien|staff/.test(r) ? 's' : 'a';
+    var col = { j: '#009E60', s: '#2563eb', d: '#b45309', a: '#64748b' }[c];
+    var head = '<circle cx="12" cy="7.5" r="4"/>';
+    var body = '<path d="M4 22c0-4.4 3.6-7.5 8-7.5s8 3.1 8 7.5z"/>';
+    var g = c === 'j' ? head + '<path d="M7 14.5l3-1h4l3 1 3 3-2.2 2-1.3-.9V22h-9v-3.4l-1.3.9-2.2-2z"/>'
+      : c === 's' ? '<path d="M7.6 7a4.4 4.4 0 0 1 8.8 0z"/><rect x="7" y="6.4" width="11.5" height="1.3" rx=".6"/><circle cx="12" cy="8.6" r="3.4"/>' + body
+      : c === 'd' ? head + body + '<path d="M12 15l-1.3 1.4 1.3 5.1 1.3-5.1z" fill="#fff"/>'
+      : head + body;
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:62%;height:62%;fill:' + col + '">' + g + '</svg>';
+  }
+
   function photoBlock(t, i, x) {
     var th = x.photo
       ? '<img src="' + esc(x.photo) + '" alt="" style="width:56px;height:56px;border-radius:50%;object-fit:cover;flex-shrink:0">'
       : '<div style="width:56px;height:56px;border-radius:50%;background:#8882;display:flex;align-items:center;justify-content:center;font-weight:700;flex-shrink:0">' +
-        esc(((x.prenom || '?').charAt(0) || '?').toUpperCase()) + '</div>';
+        gscAv(t, x) + '</div>';
     return '<div style="display:flex;align-items:center;gap:10px;margin:6px 0">' + th +
       '<div style="flex:1;min-width:0"><input type="file" accept="image/*" data-t="' + t + '" data-i="' + i +
       '" data-k="photoFile" style="width:100%;font-size:12px">' +
