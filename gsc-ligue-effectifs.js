@@ -53,7 +53,7 @@
     if (o.__lg) return true;
     var f = function (btn) {
       var a = actorOf(btn.dataset.uid);
-      if (a && (a.role === 'ligue' || a.typeLigue)) return ligue(btn, a);
+      if (a && (a.role === 'ligue' || a.role === 'federation' || a.typeLigue)) return ligue(btn, a);
       return o.apply(this, arguments);
     };
     f.__lg = 1; window.gscToggleRosters = f; return true;
