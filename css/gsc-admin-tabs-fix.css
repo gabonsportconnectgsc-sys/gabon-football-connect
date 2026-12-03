@@ -1,0 +1,2 @@
+.admin-tab:not(.active){background:rgba(10,25,47,.88)!important;color:#fff!important;border-color:rgba(255,255,255,.55)!important;text-shadow:none!important}
+.admin-tab:not(.active):hover{background:rgba(10,25,47,1)!important}
