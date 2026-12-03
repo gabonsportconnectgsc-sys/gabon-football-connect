@@ -408,7 +408,10 @@ service cloud.firestore {
                 && isStructureOwner(request.auth.uid, resource.data.structureId)
                 && request.resource.data.structureId == resource.data.structureId
                 && request.resource.data.validation in ['draft', 'pending']
-                && request.resource.data.visibility in ['prive', 'membres', 'public']));
+                && request.resource.data.visibility in ['prive', 'membres', 'public'])
+            || (isActiveOrLegacy(request.auth.uid)
+                && isStructureOwner(request.auth.uid, resource.data.structureId)
+                && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['photos'])));
       allow delete: if request.auth != null
         && (isAdmin(request.auth.uid)
             || isStructureOwner(request.auth.uid, resource.data.structureId));

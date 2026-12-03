@@ -69,12 +69,14 @@
   /* ---- Rendu ---- */
   function uniq(arr) { return arr.filter(function (v, i) { return arr.indexOf(v) === i; }); }
 
-  function rowHtml(kind, x) {
+  function rowHtml(kind, x, r) {
+    if (!x.photo && r && r.photos && r.photos[x.id]) x.photo = r.photos[x.id];
     var linked = !!(x.gscUid && x.lienAutorise && (kind === 's' || x.anneeNaissance));
     var age = (kind === 'j' && x.anneeNaissance) ? (new Date().getFullYear() - Number(x.anneeNaissance)) + ' ans' : '';
     var a = linked ? actorCache[x.gscUid] : null;
     var ph = (x.photo && x.detailAutorise !== false) ? safeUrl(x.photo) : (linked ? photoOf(a) : '');
-    rowCache[x.id] = { x: x, kind: kind };
+    rowCache[x.id] = { x: x, kind: kind, r: r };
+    var own = isOwnerOf(r);
     var name = kind === 'j'
       ? [x.prenom, x.nomAffiche].filter(Boolean).join(' ')
       : [x.prenom, x.nom].filter(Boolean).join(' ');
@@ -83,10 +85,10 @@
       : (x.role || '');
     var h = '<div style="display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #8883">';
     if (ph) {
-      h += '<img src="' + esc(ph) + '" alt="" data-a="photo" data-u="' + esc(x.gscUid) + '" data-n="' + esc(name) +
+      h += '<img src="' + esc(ph) + '" alt="" data-a="' + (own ? 'setph' : 'photo') + '" data-id="' + esc(x.id) + '" data-u="' + esc(x.gscUid) + '" data-n="' + esc(name) +
         '" style="width:44px;height:44px;border-radius:50%;object-fit:cover;cursor:zoom-in;flex-shrink:0">';
     } else {
-      h += '<div style="width:44px;height:44px;border-radius:50%;background:#8882;display:flex;align-items:center;' +
+      h += '<div' + (own ? ' data-a="setph" data-id="' + esc(x.id) + '" title="Ajouter une photo"' : '') + ' style="width:44px;height:44px;border-radius:50%;background:#8882;display:flex;align-items:center;' + (own ? 'cursor:pointer;outline:2px dashed #009E60;outline-offset:2px;' : '') +
         'justify-content:center;flex-shrink:0;font-weight:700">' + gscAv(kind, x) + '</div>';
     }
     h += '<div style="flex:1;min-width:0">';
@@ -140,8 +142,8 @@
       var jou = (r.joueurs || []).slice().sort(function (a, b) {
         return (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999);
       });
-      if (staff.length) h += '<h4>Encadrement (' + staff.length + ')</h4>' + staff.map(function (x) { return rowHtml('s', x); }).join('');
-      h += '<h4>Joueurs (' + jou.length + ')</h4>' + (jou.map(function (x) { return rowHtml('j', x); }).join('') || '<p>—</p>');
+      if (staff.length) h += '<h4>Encadrement (' + staff.length + ')</h4>' + staff.map(function (x) { return rowHtml('s', x, r); }).join('');
+      h += '<h4>Joueurs (' + jou.length + ')</h4>' + (jou.map(function (x) { return rowHtml('j', x, r); }).join('') || '<p>—</p>');
     }
     if (!r) h += '<h4>Joueurs (0)</h4><p>—</p>';
     h += '<p style="font-size:11px;opacity:.7;margin-top:14px">Liste informative : elle ne remplace pas la licence officielle.</p>';
@@ -174,7 +176,59 @@
       : c === 's' ? '<path d="M7.6 7a4.4 4.4 0 0 1 8.8 0z"/><rect x="7" y="6.4" width="11.5" height="1.3" rx=".6"/><circle cx="12" cy="8.6" r="3.4"/>' + body
       : c === 'd' ? head + body + '<path d="M12 15l-1.3 1.4 1.3 5.1 1.3-5.1z" fill="#fff"/>'
       : head + body;
-    return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:62%;height:62%;fill:' + col + '">' + g + '</svg>';
+    return '<svg viewBox="0 0 24 24" aria-hidden="true" style="width:62%;height:62%;pointer-events:none;fill:' + col + '">' + g + '</svg>';
+  }
+
+  function isOwnerOf(r) {
+    var up = window.userProfile || {};
+    return !!(r && r._id && r.structureId && up.structureId && up.structureId === r.structureId);
+  }
+  function note(t) {
+    var d = document.createElement('div'); d.textContent = t;
+    d.style.cssText = 'position:fixed;left:50%;bottom:90px;transform:translateX(-50%);background:#111;color:#fff;padding:10px 16px;border-radius:10px;z-index:100003;font-size:14px;max-width:90%;text-align:center';
+    document.body.appendChild(d); setTimeout(function () { d.remove(); }, 3000);
+  }
+  async function shrink(file, max) {
+    try {
+      var url = URL.createObjectURL(file);
+      var img = await new Promise(function (ok, ko) { var im = new Image(); im.onload = function () { ok(im); }; im.onerror = ko; im.src = url; });
+      var k = Math.min(1, max / Math.max(img.width, img.height)), c = document.createElement('canvas');
+      c.width = Math.round(img.width * k); c.height = Math.round(img.height * k);
+      c.getContext('2d').drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(url);
+      return (await new Promise(function (res) { c.toBlob(res, 'image/jpeg', 0.82); })) || file;
+    } catch (e) { return file; }
+  }
+  function pickPhoto(id) {
+    var e = rowCache[id]; if (!e || !isOwnerOf(e.r)) return;
+    var inp = document.createElement('input'); inp.type = 'file'; inp.accept = 'image/*';
+    inp.onchange = function () { if (inp.files && inp.files[0]) savePhoto(e, inp.files[0]); };
+    inp.click();
+  }
+  async function savePhoto(e, file) {
+    if (!/^image\//.test(file.type)) return note('Choisis une image.');
+    if (file.size > 12 * 1024 * 1024) return note('Photo trop lourde (max 12 Mo).');
+    note('Envoi de la photo…');
+    try {
+      var fd = new FormData(); fd.append('file', await shrink(file, 600), 'photo.jpg'); fd.append('upload_preset', 'gfc_uploads');
+      var res = await fetch('https://api.cloudinary.com/v1_1/djvzc3vqp/image/upload', { method: 'POST', body: fd });
+      var d = await res.json();
+      if (!res.ok || !d.secure_url) throw new Error((d.error && d.error.message) || 'échec de l’envoi');
+      var url = d.secure_url, id = e.x.id, rid = e.r._id;
+      var pr = window.doc(window.db, 'rostersPrivate', rid), ps = await window.getDoc(pr);
+      if (ps.exists()) {
+        var pd = ps.data(), set = function (arr) { return (arr || []).map(function (m) { return m && m.id === id ? Object.assign({}, m, { photo: url }) : m; }); };
+        await window.updateDoc(pr, { joueurs: set(pd.joueurs), staff: set(pd.staff) });
+      }
+      var pub = e.x.detailAutorise !== false;
+      if (pub) { var up = {}; up['photos.' + id] = url; await window.updateDoc(window.doc(window.db, 'rosters', rid), up); e.r.photos = e.r.photos || {}; e.r.photos[id] = url; }
+      e.x.photo = url;
+      document.querySelectorAll('[data-a="setph"][data-id="' + id + '"]').forEach(function (n) {
+        var im = document.createElement('img'); im.src = url; im.alt = ''; im.dataset.a = 'setph'; im.dataset.id = id;
+        im.style.cssText = 'width:44px;height:44px;border-radius:50%;object-fit:cover;flex-shrink:0;cursor:pointer;outline:2px dashed #009E60;outline-offset:2px';
+        n.replaceWith(im);
+      });
+      note(pub ? 'Photo enregistrée et publiée.' : 'Photo enregistrée en privé (mineur sans autorisation).');
+    } catch (err) { note('Photo : ' + (err && err.message || err)); }
   }
 
   function showDetail(id) {
@@ -228,6 +282,7 @@
     if (!a) return;
     if (a === 'close') return close();
     if (a === 'cat') { S.cat = el.dataset.c; return render(); }
+    if (a === 'setph') { ev.preventDefault(); return pickPhoto(el.dataset.id); }
     if (a === 'det') { ev.preventDefault(); return showDetail(el.dataset.id); }
     if (a === 'photo') { ev.preventDefault(); return zoomPhoto(el.src, el.dataset.n); }
     if (a === 'fiche') {
@@ -426,8 +481,8 @@
         return (parseInt(a.num, 10) || 999) - (parseInt(b.num, 10) || 999);
       });
       var h = '';
-      if (staff.length) h += '<h4 style="margin:10px 0 4px">Encadrement (' + staff.length + ')</h4>' + staff.map(function (x) { return rowHtml('s', x); }).join('');
-      h += '<h4 style="margin:10px 0 4px">Joueurs (' + jou.length + ')</h4>' + (jou.map(function (x) { return rowHtml('j', x); }).join('') || '<p>—</p>');
+      if (staff.length) h += '<h4 style="margin:10px 0 4px">Encadrement (' + staff.length + ')</h4>' + staff.map(function (x) { return rowHtml('s', x, r); }).join('');
+      h += '<h4 style="margin:10px 0 4px">Joueurs (' + jou.length + ')</h4>' + (jou.map(function (x) { return rowHtml('j', x, r); }).join('') || '<p>—</p>');
       return h;
     }
     function draw() {
@@ -470,6 +525,7 @@
         L.cat = (L.cat === el.dataset.c) ? null : el.dataset.c;
         await warm(); draw(); return;
       }
+      if (el.dataset.a === 'setph') { ev.preventDefault(); pickPhoto(el.dataset.id); return; }
       if (el.dataset.a === 'det') { ev.preventDefault(); showDetail(el.dataset.id); return; }
       if (el.dataset.a === 'photo') { ev.preventDefault(); zoomPhoto(el.src, el.dataset.n); return; }
       if (el.dataset.a === 'fiche') {

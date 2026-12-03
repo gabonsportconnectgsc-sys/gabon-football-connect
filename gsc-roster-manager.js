@@ -101,12 +101,12 @@
       var q = pm[j.id] || {};
       return { id: j.id, num: j.num || '', prenom: j.prenom || '', nom: q.nom || '',
         poste: j.poste || '', statut: j.statut || 'Actif', annee: q.anneeNaissance || '',
-        consent: !!q.consentementParental, contact: q.contact || '', licence: q.licence || '', photo: q.photo || j.photo || '', bio: q.bio || j.bio || '', palmares: q.palmares || j.palmares || '', matchs: stv(q, j, 'matchs'), buts: stv(q, j, 'buts'), passes: stv(q, j, 'passes'), jaunes: stv(q, j, 'jaunes'), rouges: stv(q, j, 'rouges'),
+        consent: !!q.consentementParental, contact: q.contact || '', licence: q.licence || '', photo: q.photo || j.photo || (typeof p !== 'undefined' && p && p.photos && p.photos[j.id]) || '', bio: q.bio || j.bio || '', palmares: q.palmares || j.palmares || '', matchs: stv(q, j, 'matchs'), buts: stv(q, j, 'buts'), passes: stv(q, j, 'passes'), jaunes: stv(q, j, 'jaunes'), rouges: stv(q, j, 'rouges'),
         gscId: j.gscId || '', gscUid: j.gscUid || '' };
     });
     S.staff = ((p && p.staff) || []).map(function (s) {
       var q = sm[s.id] || {};
-      return { id: s.id, prenom: s.prenom || '', nom: s.nom || '', role: s.role || '', contact: q.contact || '', photo: s.photo || '', bio: s.bio || '', palmares: s.palmares || '',
+      return { id: s.id, prenom: s.prenom || '', nom: s.nom || '', role: s.role || '', contact: q.contact || '', photo: s.photo || q.photo || (typeof p !== 'undefined' && p && p.photos && p.photos[s.id]) || '', bio: s.bio || '', palmares: s.palmares || '',
         gscId: s.gscId || '', gscUid: s.gscUid || '' };
     });
   }
