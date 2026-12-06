@@ -2,7 +2,7 @@
 (function(){
   'use strict';
   if(window.__gscNotifPanel)return;window.__gscNotifPanel=1;
-  var KEY='gsc_notif_types';
+  var KEY='gsc_notif_types',bypass=false;
   var TYPES=[
     ['validation','✅','Validations','Profil, documents et rattachement validés ou refusés'],
     ['club','🏟️','Clubs & intégrations','Demandes d\'intégration et réponses'],
@@ -75,6 +75,7 @@
     TYPES.forEach(function(t){var c=o[t[0]]!==false;
       h+='<label class="r'+(c?' on':'')+'"><div class="i">'+t[1]+'</div><div class="t"><b>'+t[2]+'</b><span>'+t[3]+'</span></div>'
       +'<span class="w"><input type="checkbox" data-t="'+t[0]+'"'+(c?' checked':'')+'><i></i></span></label>';});
+    if(document.querySelector('.notif-bell-btn'))h+='<button type="button" class="la" id="gnpInbox">📥 Voir mes notifications</button>';
     h+='<button type="button" class="go" id="gnpGo">'+(p==='granted'?'✅ Enregistrer':'🔔 Activer mes notifications')+'</button>'
       +'<button type="button" class="la" id="gnpLater">Plus tard — ne pas activer</button></div>';
     var d=document.createElement('div');d.id='gnpPanel';d.innerHTML=h;document.body.appendChild(d);
@@ -82,6 +83,7 @@
     d.addEventListener('change',function(e){var t=e.target.getAttribute&&e.target.getAttribute('data-t');if(!t)return;
       var s=load();s[t]=e.target.checked;save(s);e.target.closest('.r').classList.toggle('on',e.target.checked);});
     d.querySelector('#gnpLater').onclick=fermer;
+    var ib=d.querySelector('#gnpInbox');if(ib)ib.onclick=function(){fermer();var b=document.querySelector('.notif-bell-btn');if(b){bypass=true;b.click();setTimeout(function(){bypass=false;},50);}};
     d.querySelector('#gnpGo').onclick=function(){p==='granted'?fermer():activer();};
   }
   window.GSCNotifPanel={ouvrir:ouvrir};
@@ -89,7 +91,8 @@
   /* index.html : le lien « Activer les notifications » du menu ouvre le panneau */
   document.addEventListener('click',function(e){
     if(!e.target.closest||e.target.closest('#gnpPanel'))return;
-    if(e.target.closest('#side-menu-notif')){e.preventDefault();e.stopImmediatePropagation();ouvrir();}
+    if(bypass)return;
+    if(e.target.closest('#side-menu-notif')||e.target.closest('.notif-bell-btn')){e.preventDefault();e.stopImmediatePropagation();ouvrir();}
   },true);
 
   /* pages sans menu latéral (admin) : petit bouton ⚙️ à côté de la cloche, qui reste la boîte de réception */
