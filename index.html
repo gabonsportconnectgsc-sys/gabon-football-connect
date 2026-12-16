@@ -3586,6 +3586,7 @@ const ETABLISSEMENTS_GA=[
   }catch(e){
     window._supabaseReady = false;
     window._sb = null;
+    window.__sbErr = String((e&&e.stack)||e);
   }
   (function(){var raw=window.__gscAuthRedirectRaw||'';if(!/error_code=|error=access_denied/.test(raw))return;var k=0;(function go(){var m=document.getElementById('modal-auth');if(m&&typeof switchAuthTab==='function'&&typeof toast==='function'){m.classList.add('open');switchAuthTab('login');toast('Lien expiré ou déjà utilisé. Mot de passe : touchez « Mot de passe oublié ? » pour en recevoir un nouveau. Inscription : connectez-vous directement.','error');}else if(k++<100){setTimeout(go,100);}})();})();
 document.dispatchEvent(new Event('supabase-ready'));
@@ -3813,7 +3814,7 @@ async function handleSupabaseLogin(){
   const email=document.getElementById('auth-login-email').value.trim();
   const password=document.getElementById('auth-login-password').value;
   if(!email||!password){ errEl.textContent='Veuillez remplir tous les champs.'; errEl.style.display='block'; return; }
-  if(!window._sb){ errEl.textContent='Service de connexion indisponible. Réessayez plus tard.'; errEl.style.display='block'; return; }
+  if(!window._sb){ errEl.textContent='Service de connexion indisponible. Réessayez plus tard.'+(window.__sbErr?' ['+window.__sbErr.slice(0,220)+']':''); errEl.style.display='block'; return; }
   const btn=document.getElementById('auth-login-submit');
   btn.disabled=true; btn.textContent='Connexion…';
   try{
