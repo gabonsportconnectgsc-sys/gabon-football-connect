@@ -1326,6 +1326,7 @@ p:not(button):not(a):not(input):not(select):not(textarea):not(label):not(th):not
 </style>
 <link rel="stylesheet" href="css/gsc-admin-tabs-fix.css">
 <style id="gfc-tiles4">html body .stat-card .stat-wm.is-loaded{opacity:1 !important;filter:none !important;mix-blend-mode:normal !important}html body .stats-grid{gap:16px !important}html body .stats-grid .stat-card{border-width:5px !important}</style>
+<style id="gfc-tiles5">html body .stats-grid .stat-card:has(.stat-wm):not(:has(.stat-wm[data-wm-role="niveau"])) .stat-lbl{background:color-mix(in srgb,color-mix(in srgb,var(--gfc-bc,var(--bc,#FFD700)) 58%,#8a8a8a) 78%,transparent) !important;border:1px solid color-mix(in srgb,var(--gfc-bc,var(--bc,#FFD700)) 70%,transparent) !important;-webkit-backdrop-filter:blur(3px);backdrop-filter:blur(3px);color:#fff !important;text-shadow:0 1px 2px rgba(0,0,0,.7) !important}html body .stats-grid .stat-card:has(.stat-wm):not(:has(.stat-wm[data-wm-role="niveau"])).gfc-lbl-lt .stat-lbl{color:#101820 !important;text-shadow:0 1px 1px rgba(255,255,255,.4) !important}html body .stats-grid .stat-card:has(.stat-wm):not(:has(.stat-wm[data-wm-role="niveau"])).gfc-lbl-dk .stat-lbl{color:#fff !important;text-shadow:0 1px 2px rgba(0,0,0,.7) !important}</style>
 </head>
 <body>
 <!-- ═══ ÉCRAN DE DÉMARRAGE PERSONNALISÉ (après le splash natif de la PWA) ═══
@@ -10739,5 +10740,24 @@ content:'';flex:1;height:2px;border-radius:2px;background:linear-gradient(90deg,
   <script src="gsc-news-sync.js" defer></script>
 <script src="gsc-ui-fix.js" defer></script>
 <script src="gsc-effectifs-open.js" defer></script><script src="gsc-notif-panel.js?v=1796558434" defer></script>
+<script id="gfc-lbl-contrast">(function(){
+  function f(v){v/=255;return v<=.03928?v/12.92:Math.pow((v+.055)/1.055,2.4);}
+  function apply(){
+    var cards=document.querySelectorAll('.stats-grid .stat-card');
+    for(var i=0;i<cards.length;i++){
+      var card=cards[i], lbl=card.querySelector('.stat-lbl'); if(!lbl) continue;
+      var m=getComputedStyle(card).borderTopColor.match(/[\d.]+/g); if(!m||m.length<3) continue;
+      var r=+m[0], g=+m[1], b=+m[2];
+      var R=.58*r+.42*138, G=.58*g+.42*138, B=.58*b+.42*138;
+      var L=.2126*f(R)+.7152*f(G)+.0722*f(B);
+      card.style.setProperty('--gfc-bc','rgb('+Math.round(r)+','+Math.round(g)+','+Math.round(b)+')');
+      card.classList.toggle('gfc-lbl-lt',L>.22);
+      card.classList.toggle('gfc-lbl-dk',L<=.22);
+    }
+  }
+  if(document.readyState==='loading') document.addEventListener('DOMContentLoaded',apply); else apply();
+  window.addEventListener('load',apply);
+  setTimeout(apply,800); setTimeout(apply,2500);
+})();</script>
 </body>
 </html>
