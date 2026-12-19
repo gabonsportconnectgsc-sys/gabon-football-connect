@@ -13,19 +13,19 @@
   var LUNION = 'https://www.union.sonapresse.com/fr/de-nouvelles-dates-pour-les-national-foot-1-et-national-foot-2';
 
   global.GSC_COMPETITIONS_REFERENCE = {
-    version: '2026-11-26',
+    version: '2026-12-19',
     competitions: [
       {
-        id: 'ref-gab-nf1-2026-27', nom: 'National-Foot 1 (D1) 2026-2027', discipline: 'Football',
+        id: 'ref-gab-nf1-2026-27', nom: 'GDJ National Foot 1 (D1) 2026-2027', discipline: 'Football',
         portee: 'national', statut: 'confirme', organisateur: 'LINAFP', lieu: 'Gabon',
-        debut: '2026-10-24', fin: '2027-05-22', couleur: '#1e88e5', source: LUNION,
-        note: 'Coup d\'envoi reporté du 10 au 24 octobre 2026 ; 14 clubs. Reports fréquents ces dernières années.'
+        debut: '2026-11-28', fin: '2027-05-29', couleur: '#1e88e5', source: LUNION,
+        note: 'Calendrier officiel LINAFP : 14 clubs, 26 journées, 182 matchs, du 28 novembre 2026 au 29 mai 2027. Partenaire titre : La Gabonaise des Jeux (GDJ). Reports et déplacements possibles.'
       },
       {
         id: 'ref-gab-nf2-2026-27', nom: 'National-Foot 2 (D2) 2026-2027', discipline: 'Football',
         portee: 'national', statut: 'confirme', organisateur: 'LINAFP', lieu: 'Gabon',
         debut: '2026-11-21', fin: '2027-04-10', couleur: '#43a047', source: LUNION,
-        note: 'Démarre environ un mois après la D1.'
+        note: 'Dates à vérifier auprès de la LINAFP.'
       },
       {
         id: 'ref-gab-coupe-ligue-2027', nom: 'Coupe de la Ligue 2027', discipline: 'Football',
