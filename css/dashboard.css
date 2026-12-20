@@ -41,3 +41,15 @@
 #latest-news-preview .news-title{font-size:16px;line-height:1.25;margin:0 0 4px;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;}
 #latest-news-preview .news-excerpt{display:none;}
 #latest-news-preview .news-footer{margin-top:4px;font-size:12px;}
+
+/* == PATCH-AFFICHAGE v1 == */
+:root{--sat:env(safe-area-inset-top,0px);--sab:env(safe-area-inset-bottom,0px)}
+html{-webkit-text-size-adjust:100%;text-size-adjust:100%}
+@media screen{
+html .topnav{box-sizing:border-box;height:calc(64px + var(--sat));padding-top:var(--sat)}
+html .bottom-nav{box-sizing:border-box;height:calc(64px + var(--sab));padding-bottom:var(--sab)}
+html .main-content{padding-top:calc(84px + var(--sat));padding-bottom:calc(80px + var(--sab))}
+}
+@media screen and (min-width:768px){html .topnav{height:calc(72px + var(--sat))}}
+input,select,textarea{font-size:max(16px,1em)}
+

@@ -15,3 +15,4 @@ migrer.html
 *.bak-gfc
 *.bak2-gfc
 patch_*.py
+.bak-affichage-*
